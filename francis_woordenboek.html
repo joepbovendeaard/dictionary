@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Het Woordenboek van Francis</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #fdf6ee;
+    --warm: #f5e6d0;
+    --rust: #c4652a;
+    --deep: #2c1a0e;
+    --soft: #8b5e3c;
+    --blush: #e8b89a;
+    --ink: #3d2410;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Lato', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.5;
+  }
+
+  .cover {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 60px 40px;
+    position: relative;
+    background: radial-gradient(ellipse at 60% 40%, #f0d5b8 0%, var(--cream) 70%);
+  }
+
+  .cover::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--rust), transparent);
+  }
+
+  .subtitle-small {
+    font-family: 'Lato', sans-serif;
+    font-weight: 300;
+    letter-spacing: 0.35em;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 28px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.2s forwards;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 7vw, 4.5rem);
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--deep);
+    margin-bottom: 8px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.4s forwards;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--rust);
+  }
+
+  .cover-sub {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: var(--soft);
+    margin-top: 16px;
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.6s forwards;
+  }
+
+  .ornament {
+    font-size: 1.8rem;
+    color: var(--blush);
+    letter-spacing: 12px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.8s forwards;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 32px;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--soft);
+    opacity: 0;
+    animation: fadeUp 0.8s ease 1.2s forwards;
+  }
+
+  /* Main content */
+  .content {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 80px 32px 120px;
+  }
+
+  .section {
+    margin-bottom: 72px;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .section.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 36px;
+  }
+
+  .section-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--blush), transparent);
+  }
+
+  .section-label {
+    font-family: 'Lato', sans-serif;
+    font-weight: 300;
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--rust);
+    white-space: nowrap;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.75rem;
+    font-weight: 400;
+    color: var(--deep);
+    margin-bottom: 28px;
+  }
+
+  /* Entry cards */
+  .entry {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-bottom: 1px solid #e8d9c8;
+    padding: 16px 0;
+    transition: background 0.2s;
+  }
+
+  .entry:first-of-type {
+    border-top: 1px solid #e8d9c8;
+  }
+
+  .entry:hover {
+    background: rgba(196, 101, 42, 0.04);
+    padding-left: 8px;
+  }
+
+  .word {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    color: var(--rust);
+    padding-right: 20px;
+    align-self: center;
+  }
+
+  .meaning {
+    font-size: 0.88rem;
+    color: var(--ink);
+    opacity: 0.8;
+    align-self: center;
+    line-height: 1.5;
+  }
+
+  /* Quote entries (longer expressions) */
+  .entry-quote {
+    padding: 20px 0;
+    border-bottom: 1px solid #e8d9c8;
+  }
+
+  .entry-quote:first-of-type {
+    border-top: 1px solid #e8d9c8;
+  }
+
+  .quote-word {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    color: var(--rust);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .quote-word::before { content: '❝ '; font-style: normal; font-size: 0.7rem; opacity: 0.5; }
+  .quote-word::after  { content: ' ❞'; font-style: normal; font-size: 0.7rem; opacity: 0.5; }
+
+  .quote-meaning {
+    font-size: 0.85rem;
+    color: var(--soft);
+    line-height: 1.5;
+    padding-left: 16px;
+    border-left: 2px solid var(--blush);
+  }
+
+  /* Special section — romantic/intimate */
+  .section-intimate .entry-quote .quote-word {
+    color: #a0445a;
+  }
+
+  .section-intimate .section-label {
+    color: #a0445a;
+  }
+
+  .section-intimate .section-header::after {
+    background: linear-gradient(90deg, #d4a0ac, transparent);
+  }
+
+  /* Closing note */
+  .closing {
+    text-align: center;
+    padding: 64px 32px 80px;
+    background: linear-gradient(to bottom, var(--cream), var(--warm));
+    position: relative;
+  }
+
+  .closing::before {
+    content: '✦';
+    display: block;
+    font-size: 1.2rem;
+    color: var(--blush);
+    letter-spacing: 16px;
+    margin-bottom: 32px;
+  }
+
+  .closing-text {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.2rem;
+    color: var(--soft);
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.8;
+  }
+
+  .closing-sig {
+    margin-top: 32px;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--rust);
+    opacity: 0.7;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 540px) {
+    .entry { grid-template-columns: 1fr; gap: 4px; }
+    .word { font-size: 0.95rem; }
+    .meaning { opacity: 0.7; font-size: 0.82rem; }
+    h1 { font-size: 2.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <p class="subtitle-small">Een liefdevol verzameld</p>
+  <h1>Het Woordenboek<br>van <em>Francis</em></h1>
+  <p class="cover-sub">Kerkraads dialect — zoals jij het spreekt</p>
+  <div class="ornament">✦ ✦ ✦</div>
+  <p class="scroll-hint">blader verder ↓</p>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- Section 1: Favourite words -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-label">Afdeling I</span>
+    </div>
+    <h2 class="section-title">Leuke woorden & uitdrukkingen</h2>
+
+    <div class="entry"><span class="word">mercikes</span><span class="meaning">merci / dankjewel (verkleinvorm — extra lief)</span></div>
+    <div class="entry"><span class="word">jammiedeprammoe</span><span class="meaning">ziet er heerlijk uit!</span></div>
+    <div class="entry"><span class="word">laef</span><span class="meaning">lief, schattig, aandoenlijk — haar favoriete compliment</span></div>
+    <div class="entry"><span class="word">patsboem</span><span class="meaning">klap, zomaar — "patsboem, op dich"</span></div>
+    <div class="entry"><span class="word">halseuverkop</span><span class="meaning">hals over kop, plotseling verliefd</span></div>
+    <div class="entry"><span class="word">omgekiept / omgekiep</span><span class="meaning">in slaap gevallen — "sorry, waar omgekiept 😅"</span></div>
+    <div class="entry"><span class="word">euverlaefd</span><span class="meaning">overleefd, maar nét — "noe pas klaor mer euverlaefd"</span></div>
+    <div class="entry"><span class="word">faeske</span><span class="meaning">feestje</span></div>
+    <div class="entry"><span class="word">sjmikkel / gesjmikkelt</span><span class="meaning">smullen / gesmuld — "jederein hei gaod gesjmikkelt"</span></div>
+    <div class="entry"><span class="word">knoevele</span><span class="meaning">knuffelen, in elkaar gekropen zitten</span></div>
+    <div class="entry"><span class="word">doezele / mijmere</span><span class="meaning">dommelen / mijmeren — vlak voor het slapen</span></div>
+    <div class="entry"><span class="word">bakvusj</span><span class="meaning">bakvis, verliefd puberend type — zei ze over zichzelf</span></div>
+    <div class="entry"><span class="word">koukwous</span><span class="meaning">koudwater vrees? / lastig iemand — "ein koukwous van ein mam"</span></div>
+    <div class="entry"><span class="word">puddingbukse</span><span class="meaning">puddingbroek — bij carnaval of sportdag</span></div>
+    <div class="entry"><span class="word">köpke sjpaoke</span><span class="meaning">door het hoofd spoken — "het blieft door mie köpke sjpaoke"</span></div>
+    <div class="entry"><span class="word">sjtiekem verlaefd</span><span class="meaning">stiekem verliefd — "bin geweun sjtiekem verlaefd ☺️"</span></div>
+    <div class="entry"><span class="word">naeter lere kenne</span><span class="meaning">nader leren kennen</span></div>
+    <div class="entry"><span class="word">sjlum</span><span class="meaning">slim, slim bedacht</span></div>
+    <div class="entry"><span class="word">mafkees / mafkaeske</span><span class="meaning">gekkie, mallerd</span></div>
+    <div class="entry"><span class="word">leukerd</span><span class="meaning">lieverd, schatje</span></div>
+    <div class="entry"><span class="word">leifste / leiveke</span><span class="meaning">liefste / lieveke</span></div>
+    <div class="entry"><span class="word">sjat / sjatteke</span><span class="meaning">schat / schaatje</span></div>
+    <div class="entry"><span class="word">zalig</span><span class="meaning">heerlijk, geweldig</span></div>
+    <div class="entry"><span class="word">sjiek</span><span class="meaning">sjiek, cool, mooi</span></div>
+    <div class="entry"><span class="word">jedemenge</span><span class="meaning">enorm veel (letterlijk: "iedereen-hoeveelheid")</span></div>
+    <div class="entry"><span class="word">gans get / gans waor</span><span class="meaning">behoorlijk wat / dat klopt helemaal</span></div>
+    <div class="entry"><span class="word">kalle</span><span class="meaning">praten, kletsen</span></div>
+    <div class="entry"><span class="word">kalle mit de eug</span><span class="meaning">praten met de ogen</span></div>
+    <div class="entry"><span class="word">verzoepe in elkaars auge</span><span class="meaning">verdrinken in elkaars ogen</span></div>
+    <div class="entry"><span class="word">blie</span><span class="meaning">blij — "bin zo blie mit dich"</span></div>
+    <div class="entry"><span class="word">sjtil van</span><span class="meaning">stil van worden, ontroerd — "dao bin ich sjtil van"</span></div>
+    <div class="entry"><span class="word">hel</span><span class="meaning">hard / veel ("hel geraegend" = hard geregend)</span></div>
+    <div class="entry"><span class="word">lestig</span><span class="meaning">lastig</span></div>
+    <div class="entry"><span class="word">van alein</span><span class="meaning">vanzelf — "gaet van alein"</span></div>
+    <div class="entry"><span class="word">dekser</span><span class="meaning">vaker</span></div>
+    <div class="entry"><span class="word">knoemeldaag</span><span class="meaning">knoeidag / rommeldag</span></div>
+    <div class="entry"><span class="word">ouweraovund</span><span class="meaning">gisterenavond</span></div>
+    <div class="entry"><span class="word">baetersjap</span><span class="meaning">beterschap</span></div>
+    <div class="entry"><span class="word">tjongedejonge</span><span class="meaning">tjee, gossie — uitroep van verbazing of vermoeidheid</span></div>
+  </div>
+
+  <!-- Section 2: Grammar gems -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-label">Afdeling II</span>
+    </div>
+    <h2 class="section-title">Het klinkt gewoon mooi</h2>
+    <p style="font-size:0.85rem; color:var(--soft); margin-bottom:28px; line-height:1.7;">Woorden die in het Kerkraads net even anders zijn — en mooier.</p>
+
+    <div class="entry"><span class="word">ich / dich / mich</span><span class="meaning">ik / jou / mij</span></div>
+    <div class="entry"><span class="word">jao / nae</span><span class="meaning">ja / nee</span></div>
+    <div class="entry"><span class="word">mer</span><span class="meaning">maar</span></div>
+    <div class="entry"><span class="word">waal</span><span class="meaning">wel</span></div>
+    <div class="entry"><span class="word">ouch</span><span class="meaning">ook</span></div>
+    <div class="entry"><span class="word">neit</span><span class="meaning">niet</span></div>
+    <div class="entry"><span class="word">ummer</span><span class="meaning">altijd</span></div>
+    <div class="entry"><span class="word">saame</span><span class="meaning">samen</span></div>
+    <div class="entry"><span class="word">murge</span><span class="meaning">morgen</span></div>
+    <div class="entry"><span class="word">sjtrak</span><span class="meaning">straks</span></div>
+    <div class="entry"><span class="word">thoes</span><span class="meaning">thuis</span></div>
+    <div class="entry"><span class="word">gaod</span><span class="meaning">goed</span></div>
+    <div class="entry"><span class="word">haod van</span><span class="meaning">hou van</span></div>
+    <div class="entry"><span class="word">hub / hubs</span><span class="meaning">heb / hebt</span></div>
+    <div class="entry"><span class="word">sjnappe</span><span class="meaning">snappen</span></div>
+    <div class="entry"><span class="word">sjtaon</span><span class="meaning">staan</span></div>
+    <div class="entry"><span class="word">vuil mich</span><span class="meaning">voel me</span></div>
+  </div>
+
+  <!-- Section 3: Beautiful sentences -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-label">Afdeling III</span>
+    </div>
+    <h2 class="section-title">De mooiste zinnen</h2>
+    <p style="font-size:0.85rem; color:var(--soft); margin-bottom:28px; line-height:1.7;">Zinnen die je niet vergeet.</p>
+
+    <div class="entry-quote">
+      <span class="quote-word">Ich moet gaon sjlaope.. Eerst het mijmeren en doezelen, daan fijn dreume</span>
+      <p class="quote-meaning">Ik moet gaan slapen... eerst het mijmeren en dommelen, dan fijn dromen</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">Noe veural sjtil sjtaon bie os geveul en genaete saame</span>
+      <p class="quote-meaning">Nu vooral stil staan bij ons gevoel en samen genieten</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">Veer gaon geweun rustig genaete van die tied saame — soms mit weurd en soms mit blikke</span>
+      <p class="quote-meaning">We gaan gewoon rustig genieten van die tijd samen — soms met woorden en soms met blikken</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">Patsboem, op dich. Wie en waorum waet ich ooch neit, mer het is zo</span>
+      <p class="quote-meaning">Zomaar, op jou. Hoe en waarom weet ik ook niet, maar het is zo</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">Doe zits al mie hart. Te zot veur weurd misjien, mer is waal zo</span>
+      <p class="quote-meaning">Je zit in heel mijn hart. Misschien te gek voor woorden, maar het is echt zo</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">Bezurgt mich deks eine lach op mie gezicht</span>
+      <p class="quote-meaning">Bezorgt me vaak een lach op mijn gezicht</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">Ich ken gaod bang zeen, mer wil nooit dat dat wint</span>
+      <p class="quote-meaning">Ik kan best bang zijn, maar wil nooit dat dat wint</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">Veer make der ein werm, leifdevol, genietend faeske van</span>
+      <p class="quote-meaning">We maken er een warm, liefdevol, genietend feestje van</p>
+    </div>
+  </div>
+
+  <!-- Section 4: Intimate -->
+  <div class="section section-intimate">
+    <div class="section-header">
+      <span class="section-label">Afdeling IV — voor jouw ogen</span>
+    </div>
+    <h2 class="section-title" style="color:#a0445a;">De zachte woorden</h2>
+    <p style="font-size:0.85rem; color:var(--soft); margin-bottom:28px; line-height:1.7;">Wat jij zei, en wat het met mij deed.</p>
+
+    <div class="entry-quote">
+      <span class="quote-word">ich wou dat ich mit dich in de douche kos kroepe</span>
+      <p class="quote-meaning">Ik wou dat ik bij jou in de douche kon kruipen</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">elkaar inzeepe en kusse, veule, aan alles zitte</span>
+      <p class="quote-meaning">Elkaar inzepen, kussen, voelen, overal aankomen</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">noe zou ich dich laaaaaaang wille piepe</span>
+      <p class="quote-meaning">Nu zou ik je lang willen pijpen</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">heerlik vrieje mit dich</span>
+      <p class="quote-meaning">Heerlijk vrijen met jou</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">veule en vertelle wat het mit os daet</span>
+      <p class="quote-meaning">Voelen en vertellen wat het met ons doet</p>
+    </div>
+    <div class="entry-quote">
+      <span class="quote-word">secundair: optioneel in natura oetbetaald</span>
+      <p class="quote-meaning">Creatieve arbeidsvoorwaarden 😏</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- CLOSING -->
+<div class="closing">
+  <p class="closing-text">
+    Ich hub dich geloesterd.<br>
+    Jederein woord.<br>
+    Patsboem — en vong ze allemaal mooi.
+  </p>
+  <p class="closing-sig">samengesteld met liefde ✦</p>
+</div>
+
+<script>
+  // Scroll-triggered fade-in
+  const sections = document.querySelectorAll('.section');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
